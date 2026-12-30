@@ -1,6 +1,6 @@
 {
   "name": "cf-byok-vault",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Zero-dependency multi-tenant BYOK credential vault using WebCrypto AES-256-GCM AAD envelope encryption, multi-KEK rotation, and Cloudflare Durable Object isolation.",
   "license": "Apache-2.0",
   "type": "module",

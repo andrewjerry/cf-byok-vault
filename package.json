@@ -1,0 +1,66 @@
+{
+  "name": "cf-byok-vault",
+  "version": "0.0.0",
+  "description": "Zero-dependency multi-tenant BYOK credential vault using WebCrypto AES-256-GCM AAD envelope encryption, multi-KEK rotation, and Cloudflare Durable Object isolation.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./crypto": {
+      "types": "./dist/crypto.d.ts",
+      "default": "./dist/crypto.js"
+    },
+    "./cloudflare": {
+      "types": "./dist/cloudflare.d.ts",
+      "default": "./dist/cloudflare.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrewjerry/cf-byok-vault.git"
+  },
+  "homepage": "https://github.com/andrewjerry/cf-byok-vault#readme",
+  "bugs": {
+    "url": "https://github.com/andrewjerry/cf-byok-vault/issues"
+  },
+  "keywords": [
+    "byok",
+    "credential-vault",
+    "cloudflare-workers",
+    "durable-objects",
+    "webcrypto",
+    "aes-256-gcm",
+    "envelope-encryption",
+    "kek-rotation",
+    "multi-tenant",
+    "security",
+    "zero-dependency"
+  ],
+  "scripts": {
+    "lint": "node scripts/lint.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "quickstart": "node examples/quickstart.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250520.0",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

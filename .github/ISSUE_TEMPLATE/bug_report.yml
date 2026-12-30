@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a defect or unexpected behavior in cf-byok-vault
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps
+      description: Minimal steps or snippet that reproduces the issue
+      placeholder: |
+        1. Configure ...
+        2. Call ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs Actual Behavior
+      description: What you expected to happen and what happened instead
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime / OS Version
+      description: Node.js or Cloudflare Workers compatibility date, package version, and OS
+      placeholder: "Node 22.15.0 / cf-byok-vault 0.1.0 / Linux x64"
+    validations:
+      required: true

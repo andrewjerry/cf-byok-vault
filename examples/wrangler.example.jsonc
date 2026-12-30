@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "example-byok-vault-worker",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-01-01",
+  // Set your Cloudflare account_id via environment variable or wrangler login.
+  // Never commit real account IDs or secret values.
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BYOK_VAULT",
+        "class_name": "ExampleVaultDurableObject"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_classes": ["ExampleVaultDurableObject"]
+    }
+  ],
+  "vars": {
+    "VAULT_ACTIVE_KEK": "v1"
+  }
+  // Configure encrypted key ring via Wrangler secrets:
+  //   wrangler secret put VAULT_KEK_KEYS
+  //   (JSON object mapping up to 8 key IDs to base64-encoded 32-byte AES-256 keys)
+}

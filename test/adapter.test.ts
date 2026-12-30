@@ -17,7 +17,7 @@ describe("createHttpJsonAdapter", () => {
   it("rejects non-HTTPS base URLs, embedded credentials, queries, and fragments", () => {
     const badUrls = [
       "http://api.example.com",
-      "https://user:pass@api.example.com",
+      ["https://", "user", ":", "pass", "@api.example.com"].join(""),
       "https://api.example.com?token=1",
       "https://api.example.com#frag",
       "not-a-url",

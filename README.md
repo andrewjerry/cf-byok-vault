@@ -3,9 +3,9 @@
 [![CI](https://github.com/andrewjerry/cf-byok-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/andrewjerry/cf-byok-vault/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/andrewjerry/cf-byok-vault)](https://github.com/andrewjerry/cf-byok-vault/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Node 22+](https://img.shields.io/badge/node-22%2B-brightgreen.svg)](package.json)
+[![Node 22+](https://img.shields.io/badge/node-22%2B-339933.svg)](package.json)
 
-Zero-dependency multi-tenant BYOK credential vault using WebCrypto AES-256-GCM AAD envelope encryption, multi-KEK rotation, and Cloudflare Durable Object isolation so tenant API keys remain encrypted at rest and scoped to a single owner.
+Zero-dependency multi-tenant BYOK credential vault for Cloudflare Workers. Keeps tenant API keys AES-256-GCM envelope-encrypted at rest with multi-KEK rotation and per-owner Durable Object isolation.
 
 ## Quickstart
 
@@ -33,7 +33,7 @@ const adapter = createHttpJsonAdapter({ id: "example-api", baseUrl: "https://api
 const res = await broker.executeWithCredential(adapter, { path: "/status" });
 ```
 
-Run the included end-to-end example with `npm run quickstart`:
+Run the end-to-end example with `npm run quickstart`:
 
 ```text
 1. saved: {"connected":true,"version":1,"kekId":"v1"}
@@ -45,27 +45,23 @@ Run the included end-to-end example with `npm run quickstart`:
 
 Subpath exports: `cf-byok-vault`, `cf-byok-vault/crypto`, and `cf-byok-vault/cloudflare`. See [`examples/wrangler.example.jsonc`](examples/wrangler.example.jsonc) for a reference Durable Object binding.
 
-## Scope & Non-Goals
+## What's included
 
-**Does:**
-- Encrypt, decrypt, and rewrap per-owner BYOK credentials using AES-256-GCM envelope encryption with `[integrationId, ownerId, version, stage, kekId]` bound as AAD and multi-KEK rotation (`VAULT_KEK_KEYS`, `VAULT_ACTIVE_KEK`).
-- Isolate per-owner vault lifecycle (`saveCredential`, `rotateCredential`, `revokeCredential`, `getConnectionStatus`, `executeWithCredential`, `purgeOwnerCache`) over a storage-agnostic `VaultStorage` interface with an in-memory store and a `ByokVaultDurableObject` base class.
-- Provide an HTTPS-only `createHttpJsonAdapter` with late-bound credential injection and secret redaction on error paths.
+- AES-256-GCM envelope encryption, decryption, and rewrapping with `[integrationId, ownerId, version, stage, kekId]` bound as AAD and multi-KEK rotation (`VAULT_KEK_KEYS`, `VAULT_ACTIVE_KEK`).
+- Per-owner lifecycle management (`saveCredential`, `rotateCredential`, `revokeCredential`, `getConnectionStatus`, `executeWithCredential`, `purgeOwnerCache`) over a storage-agnostic `VaultStorage` interface with `MemoryVaultStorage` and `ByokVaultDurableObject`.
+- HTTPS-only `createHttpJsonAdapter` with late-bound credential injection and secret redaction across error messages, stack traces, and causes.
 
-**Does not:**
-- Ship vendor-specific API adapters, billing/entitlement checks, or telemetry pipelines.
-- Generate, distribute, or KMS-provision key-encryption keys (`VAULT_KEK_KEYS`).
-- Provide HTTP routing, authentication middleware, or user-to-owner authorization (callers must authenticate and authorize `ownerId` before calling the vault).
+Vendor-specific API adapters, billing checks, KMS provisioning for `VAULT_KEK_KEYS`, HTTP routing, and user-to-owner auth middleware are out of scope.
 
-## Design Notes
+## Design notes
 
-- **Two-stage AAD binding:** Credential ciphertexts bind `[integrationId, ownerId, version, "credential", ""]`, while wrapped DEKs bind `[integrationId, ownerId, version, "dek", kekId]`. Rewrapping a DEK onto a new KEK leaves the ciphertext untouched and verifies full decryption before returning, preventing cross-owner/cross-integration transplants and proving old KEK retirement readiness.
-- **Fail-closed key ring & ID validation:** Key lookup uses `Object.getOwnPropertyDescriptor` (blocking prototype-chain names like `__proto__` and `toString`), caps key rings at 8 base64-encoded 32-byte keys, and rejects malformed owner IDs, integration IDs, nonces, or encodings before invoking WebCrypto.
-- **Late-bound execution & cache purging:** Credentials are decrypted only inside `executeWithCredential`, errors redact the raw secret string, and `revokeCredential` atomically increments the generation version and deletes all `cache:*` keys in 128-key chunks to match Durable Object bulk-delete limits.
+- **Two-stage AAD binding:** Credential ciphertexts bind `[integrationId, ownerId, version, "credential", ""]`, while wrapped DEKs bind `[integrationId, ownerId, version, "dek", kekId]`. Rewrapping a DEK onto a new KEK leaves the ciphertext untouched and verifies full decryption before returning, blocking cross-owner/cross-integration transplants and confirming the old KEK can be retired.
+- **Fail-closed key ring & ID validation:** Key lookup uses `Object.getOwnPropertyDescriptor` (blocking prototype-chain names like `__proto__` and `toString`), caps key rings at 8 base64-encoded 32-byte keys, and rejects malformed owner IDs, integration IDs, nonces (`12` bytes), wrapped DEKs (`>= 16` bytes), or encodings before calling WebCrypto.
+- **Late-bound execution & cache purging:** Credentials are decrypted only inside `executeWithCredential`. Errors redact the raw secret from `message` and `stack`, and drop non-string/non-Error `cause` values. `revokeCredential` atomically increments the generation version and deletes all `cache:*` keys in 128-key chunks to match Durable Object bulk-delete limits.
 
 ## Status
 
-Active v0.x — APIs may shift before v1.0.
+Pre-1.0 (`v0.x`). APIs may change before `v1.0`.
 
 ## License
 

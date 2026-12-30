@@ -181,4 +181,25 @@ describe("envelope credential encryption", () => {
     const sigUnauth = Buffer.from(await crypto.subtle.sign("HMAC", unauthKey, payload)).toString("hex");
     expect(sigUnauth).not.toBe(sigA);
   });
+
+  it("rejects malformed wrapNonce or truncated wrappedDek in credentialCacheHmacKey", async () => {
+    const cred = await encryptCredential("service-a", ownerA, 1, secret, envDual);
+    await expect(
+      credentialCacheHmacKey(
+        "service-a",
+        ownerA,
+        { ...cred, wrapNonce: Buffer.alloc(8, 1).toString("base64") },
+        envDual,
+      ),
+    ).rejects.toThrow("invalid_credential");
+
+    await expect(
+      credentialCacheHmacKey(
+        "service-a",
+        ownerA,
+        { ...cred, wrappedDek: Buffer.alloc(8, 1).toString("base64") },
+        envDual,
+      ),
+    ).rejects.toThrow("invalid_credential");
+  });
 });

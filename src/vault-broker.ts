@@ -253,10 +253,25 @@ export class VaultBroker {
       return await adapter.execute(request, secret, options);
     } catch (error: unknown) {
       if (error instanceof Error) {
-        const sanitized = redactSecret(error.message, secret);
-        if (sanitized !== error.message) {
-          const safeError = new Error(sanitized);
+        const sanitizedMessage = redactSecret(error.message, secret);
+        const sanitizedStack =
+          typeof error.stack === "string" ? redactSecret(error.stack, secret) : undefined;
+        const hasCause = "cause" in error && error.cause !== undefined;
+        const safeCause =
+          error.cause instanceof Error
+            ? new Error(redactSecret(error.cause.message, secret))
+            : typeof error.cause === "string"
+              ? redactSecret(error.cause, secret)
+              : undefined;
+        if (sanitizedMessage !== error.message || sanitizedStack !== error.stack || hasCause) {
+          const safeError =
+            safeCause !== undefined
+              ? new Error(sanitizedMessage, { cause: safeCause })
+              : new Error(sanitizedMessage);
           safeError.name = error.name;
+          if (sanitizedStack !== undefined) {
+            safeError.stack = sanitizedStack;
+          }
           throw safeError;
         }
       }

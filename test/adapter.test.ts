@@ -103,4 +103,46 @@ describe("createHttpJsonAdapter", () => {
 
     expect(redactSecret(`token=${secret}`, secret)).toBe("token=[REDACTED]");
   });
+
+  it("redacts credentials from error.stack and sanitizes or drops error.cause", async () => {
+    const storage = new MemoryVaultStorage();
+    const broker = new VaultBroker({ storage, env, integrationId: "example-api", ownerId: owner });
+    await broker.saveCredential(secret);
+
+    const causeAdapter = {
+      id: "example-api",
+      async execute() {
+        const err = new Error("upstream failed", {
+          cause: new Error(`bearer ${secret}`),
+        });
+        err.stack = `Error: upstream failed\n    at leaky (${secret}:1:1)`;
+        throw err;
+      },
+    };
+
+    await expect(broker.executeWithCredential(causeAdapter, { path: "/fail" })).rejects.toSatisfy(
+      (err: unknown) => {
+        if (!(err instanceof Error)) return false;
+        const causeMsg = err.cause instanceof Error ? err.cause.message : "";
+        return (
+          !err.message.includes(secret) &&
+          !(err.stack ?? "").includes(secret) &&
+          (err.stack ?? "").includes("[REDACTED]") &&
+          !causeMsg.includes(secret) &&
+          causeMsg.includes("[REDACTED]")
+        );
+      },
+    );
+
+    const objectCauseAdapter = {
+      id: "example-api",
+      async execute() {
+        throw new Error("upstream failed", { cause: { token: secret } });
+      },
+    };
+
+    await expect(
+      broker.executeWithCredential(objectCauseAdapter, { path: "/fail" }),
+    ).rejects.toSatisfy((err: unknown) => err instanceof Error && err.cause === undefined);
+  });
 });

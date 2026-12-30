@@ -318,13 +318,18 @@ export async function credentialCacheHmacKey(
   assertIntegrationId(integrationId);
   assertOwnerId(ownerId);
   assertEncryptedCredentialShape(value);
+  const wrapNonce = fromBase64(value.wrapNonce);
+  const wrappedDek = fromBase64(value.wrappedDek);
+  if (wrapNonce.byteLength !== GCM_NONCE_BYTES || wrappedDek.byteLength < GCM_TAG_BYTES) {
+    throw new Error("invalid_credential");
+  }
   const source = await crypto.subtle.unwrapKey(
     "raw",
-    fromBase64(value.wrappedDek),
+    wrappedDek,
     await loadKek(env, value.kekId),
     {
       name: "AES-GCM",
-      iv: fromBase64(value.wrapNonce),
+      iv: wrapNonce,
       additionalData: buildAad(integrationId, ownerId, value.version, "dek", value.kekId),
     },
     "HKDF",

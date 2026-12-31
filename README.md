@@ -1,7 +1,7 @@
 # cf-byok-vault
 
 [![CI](https://github.com/andrewjerry/cf-byok-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/andrewjerry/cf-byok-vault/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/andrewjerry/cf-byok-vault)](https://github.com/andrewjerry/cf-byok-vault/releases)
+[![npm](https://img.shields.io/npm/v/cf-byok-vault)](https://www.npmjs.com/package/cf-byok-vault)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-339933.svg)](package.json)
 
@@ -58,6 +58,10 @@ Vendor-specific API adapters, billing checks, KMS provisioning for `VAULT_KEK_KE
 - **Two-stage AAD binding:** Credential ciphertexts bind `[integrationId, ownerId, version, "credential", ""]`, while wrapped DEKs bind `[integrationId, ownerId, version, "dek", kekId]`. Rewrapping a DEK onto a new KEK leaves the ciphertext untouched and verifies full decryption before returning, blocking cross-owner/cross-integration transplants and confirming the old KEK can be retired.
 - **Fail-closed key ring & ID validation:** Key lookup uses `Object.getOwnPropertyDescriptor` (blocking prototype-chain names like `__proto__` and `toString`), caps key rings at 8 base64-encoded 32-byte keys, and rejects malformed owner IDs, integration IDs, nonces (`12` bytes), wrapped DEKs (`>= 16` bytes), or encodings before calling WebCrypto.
 - **Late-bound execution & cache purging:** Credentials are decrypted only inside `executeWithCredential`. Errors redact the raw secret from `message` and `stack`, and drop non-string/non-Error `cause` values. `revokeCredential` atomically increments the generation version and deletes all `cache:*` keys in 128-key chunks to match Durable Object bulk-delete limits.
+
+## Related
+
+- [`cf-worker-security-kit`](https://github.com/andrewjerry/cf-worker-security-kit): WebCrypto JWT, webhook, HMAC token, and streaming body-limit primitives for Cloudflare Workers.
 
 ## Status
 
